@@ -4,6 +4,13 @@ import VarField from '../atoms/VarField';
 export default function Runs({ runs }) {
   return runs.map((run, i) => {
     const content = 'value' in run ? <VarField value={run.value} placeholder={run.placeholder} /> : run.text;
-    return run.bold ? <strong key={i}>{content}</strong> : <span key={i}>{content}</span>;
+    const classes = [run.bold && 'font-bold', run.italic && 'italic'].filter(Boolean).join(' ');
+    return classes ? (
+      <span key={i} className={classes}>
+        {content}
+      </span>
+    ) : (
+      <span key={i}>{content}</span>
+    );
   });
 }

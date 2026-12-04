@@ -18,6 +18,8 @@ plantillasRouter.use(requireAuth);
 
 const CLAVE = 'plantillas';
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MAX_LOGO_DATA_URL = 400_000;
+const LOGO_DATA_URL_RE = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/;
 
 function falloDeBase(res, error, contexto) {
   console.error(`${contexto}:`, error.code ?? '', error.message);
@@ -48,14 +50,33 @@ function limpiarFirmante(f, { conArticulo = false } = {}) {
   return limpio;
 }
 
+function limpiarLogo(valor) {
+  if (valor === undefined || valor === null || valor === '') return null;
+  if (typeof valor !== 'string') return undefined;
+  const limpio = valor.trim();
+  if (!limpio) return null;
+  if (limpio.length > MAX_LOGO_DATA_URL || !LOGO_DATA_URL_RE.test(limpio)) return undefined;
+  return limpio;
+}
+
+function limpiarLogos(entrada) {
+  if (entrada === undefined || entrada === null) return { izquierdo: null, derecho: null };
+  if (typeof entrada !== 'object' || Array.isArray(entrada)) return null;
+  const izquierdo = limpiarLogo(entrada.izquierdo);
+  const derecho = limpiarLogo(entrada.derecho);
+  if (izquierdo === undefined || derecho === undefined) return null;
+  return { izquierdo, derecho };
+}
+
 /** Solo los campos que usa el frontend; null si algo no es válido. */
 function limpiarPlantillas(entrada) {
   if (!entrada || typeof entrada !== 'object') return null;
   const secretaria = limpiarFirmante(entrada.secretaria);
   const director = limpiarFirmante(entrada.director, { conArticulo: true });
   const ccpIniciales = texto(entrada.ccpIniciales, 40);
-  if (!secretaria || !director || ccpIniciales === null) return null;
-  return { secretaria, director, ccpIniciales };
+  const logos = limpiarLogos(entrada.logos);
+  if (!secretaria || !director || ccpIniciales === null || !logos) return null;
+  return { secretaria, director, ccpIniciales, logos };
 }
 
 plantillasRouter.get('/', async (_req, res) => {

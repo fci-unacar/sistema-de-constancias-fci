@@ -9,13 +9,36 @@ import { ordinalWord, formatDateRange, formatDateNumeric, dateWordParts } from '
  * módulo, para que el documento descargado nunca pueda quedar desalineado
  * de lo que la Secretaría ya revisó en pantalla.
  *
- * Cada párrafo es una lista de "runs": texto fijo (`{ text }`) o dato
- * variable (`{ value, placeholder }`), en el mismo orden en que deben
+ * Cada párrafo es `{ runs, align?, indent?, variant? }` donde `runs` es una
+ * lista de texto fijo (`{ text }`) o dato variable (`{ value, placeholder }`),
+ * con formato opcional `{ bold, italic }`, en el mismo orden en que deben
  * concatenarse.
  */
 
-function v(value, placeholder) {
-  return { value, placeholder };
+function v(value, placeholder, format = {}) {
+  return { value, placeholder, ...format };
+}
+
+function p(runs, options = {}) {
+  return { runs, ...options };
+}
+
+const PARRAFO_APERTURA = p([
+  {
+    text: 'La Facultad de Ciencias de la Información de la Universidad Autónoma del Carmen, con número de registro ',
+  },
+  { text: '04USU0018T', bold: true },
+  { text: ' ante la Secretaria de Educación Pública, hace constar que:' },
+]);
+
+function parrafoAlumno(alumno) {
+  return p(
+    [
+      { text: 'El alumno (a): ', bold: true, italic: true },
+      v(alumno, '‹nombre del alumno›', { bold: true, italic: true }),
+    ],
+    { align: 'center', variant: 'student' },
+  );
 }
 
 function getNormalContent(data) {
@@ -26,38 +49,39 @@ function getNormalContent(data) {
   return {
     addressLines: ['A QUIEN CORRESPONDA', 'P R E S E N T E.'],
     paragraphs: [
-      [
-        {
-          text: 'La Facultad de Ciencias de la Información de la Universidad Autónoma del Carmen, con número de registro 04USU0018T ante la Secretaria de Educación Pública, hace constar que:',
-        },
-      ],
-      [{ text: 'El alumno (a): ' }, v(data.alumno, '‹nombre del alumno›')],
-      [
-        { text: 'Con matrícula No.' },
-        v(data.matricula, '‹matrícula›'),
+      PARRAFO_APERTURA,
+      parrafoAlumno(data.alumno),
+      p([
+        { text: 'Con matrícula ' },
+        { text: 'No.', bold: true, italic: true },
+        v(data.matricula, '‹matrícula›', { bold: true, italic: true }),
         { text: ', ha realizado su ' },
         v(data.reinscripcion ? ordinalWord(Number(data.reinscripcion)) : '', '‹reinscripción›'),
-        {
-          text: ' reinscripción semestral como alumno ordinario regular del Programa Educativo de Licenciatura en ',
-        },
-        v(data.programa, '‹programa educativo›'),
+        { text: ' reinscripción semestral como ' },
+        { text: 'alumno ordinario regular', italic: true },
+        { text: ' del Programa Educativo de Licenciatura en ' },
+        v(data.programa, '‹programa educativo›', { bold: true }),
         { text: '. Cabe mencionar que dicha reinscripción comprende el periodo del ' },
-        v(periodo, '‹periodo del semestre›'),
-        { text: ', que considera el periodo vacacional ' },
-        v(vacaciones, '‹periodo vacacional›'),
-        { text: '.' },
-      ],
-      [
-        {
-          text: 'A petición de la parte interesada y para los efectos legales correspondientes, se expide la presente constancia en la Ciudad y Puerto del Carmen, Estado de Campeche, a los ',
-        },
-        v(expedicion?.dia, '‹día›'),
-        { text: ' días del mes de ' },
-        v(expedicion?.mes, '‹mes›'),
-        { text: ' del dos mil ' },
-        v(expedicion?.anioSuf, '‹año›'),
-        { text: '.' },
-      ],
+        v(periodo, '‹periodo del semestre›', { bold: true }),
+        { text: ', que considera el ' },
+        { text: 'periodo vacacional ', bold: true, italic: true },
+        v(vacaciones, '‹periodo vacacional›', { bold: true, italic: true }),
+        { text: '.', bold: true, italic: true },
+      ]),
+      p(
+        [
+          {
+            text: 'A petición de la parte interesada y para los efectos legales correspondientes, se expide la presente constancia en la Ciudad y Puerto del Carmen, Estado de Campeche, a los ',
+          },
+          v(expedicion?.dia, '‹día›'),
+          { text: ' días del mes de ' },
+          v(expedicion?.mes, '‹mes›'),
+          { text: ' del dos mil ' },
+          v(expedicion?.anioSuf, '‹año›'),
+          { text: '.' },
+        ],
+        { indent: true },
+      ),
     ],
   };
 }
@@ -70,23 +94,22 @@ function getPromedioContent(data) {
   return {
     addressLines: ['A QUIEN CORRESPONDA', 'P R E S E N T E'],
     paragraphs: [
-      [
-        {
-          text: 'La Facultad de Ciencias de la Información de la Universidad Autónoma del Carmen, con número de registro 04USU0018T ante la Secretaria de Educación Pública, hace constar que:',
-        },
-      ],
-      [{ text: 'El alumno (a): ' }, v(data.alumno, '‹nombre del alumno›')],
-      [
-        { text: 'Con matrícula No.' },
-        v(data.matricula, '‹matrícula›'),
+      PARRAFO_APERTURA,
+      parrafoAlumno(data.alumno),
+      p([
+        { text: 'Con matrícula ' },
+        { text: 'No.', bold: true, italic: true },
+        v(data.matricula, '‹matrícula›', { bold: true, italic: true }),
         {
           text: ', de acuerdo con la consulta realizada de su historial académico en el sistema SUCEWEB con fecha ',
         },
         v(consulta, '‹fecha de consulta›'),
         { text: ', el estudiante realizó su ' },
         v(data.reinscripcion ? ordinalWord(Number(data.reinscripcion)) : '', '‹reinscripción›'),
-        { text: ' reinscripción semestral como alumno ordinario regular del Programa Educativo de ' },
-        v(data.programa, '‹programa educativo›'),
+        { text: ' reinscripción semestral como ' },
+        { text: 'alumno ordinario regular', italic: true },
+        { text: ' del Programa Educativo de ' },
+        v(data.programa, '‹programa educativo›', { bold: true }),
         { text: ', obteniendo en el semestre ' },
         v(data.semestreCursado, '‹semestre›'),
         { text: ' un promedio de ' },
@@ -94,23 +117,26 @@ function getPromedioContent(data) {
         { text: ' y actualmente cuenta con un promedio general de ' },
         v(data.promedioGeneral, '‹XX›'),
         { text: '.' },
-      ],
-      [
+      ]),
+      p([
         { text: 'Cabe mencionar que su reinscripción comprende el periodo del ' },
-        v(periodo, '‹periodo de reinscripción›'),
+        v(periodo, '‹periodo de reinscripción›', { bold: true }),
         { text: '.' },
-      ],
-      [
-        {
-          text: 'A petición de la parte interesada y para los efectos legales correspondientes, se expide la presente constancia en la Ciudad y Puerto del Carmen, Estado de Campeche, a los ',
-        },
-        v(expedicion?.dia, '‹día›'),
-        { text: ' días del mes de ' },
-        v(expedicion?.mes, '‹mes›'),
-        { text: ' del dos mil ' },
-        v(expedicion?.anioSuf, '‹año›'),
-        { text: '.' },
-      ],
+      ]),
+      p(
+        [
+          {
+            text: 'A petición de la parte interesada y para los efectos legales correspondientes, se expide la presente constancia en la Ciudad y Puerto del Carmen, Estado de Campeche, a los ',
+          },
+          v(expedicion?.dia, '‹día›'),
+          { text: ' días del mes de ' },
+          v(expedicion?.mes, '‹mes›'),
+          { text: ' del dos mil ' },
+          v(expedicion?.anioSuf, '‹año›'),
+          { text: '.' },
+        ],
+        { indent: true },
+      ),
     ],
   };
 }
@@ -123,7 +149,7 @@ function getBuenaConductaContent(data, firmantes) {
   return {
     addressLines: ['A quien corresponda:'],
     paragraphs: [
-      [
+      p([
         {
           text: `${director.articulo === 'La' ? 'La' : 'El'} que suscribe ${director.nombre}, ${director.cargo}, de la Universidad Autónoma del Carmen, hace constar que el C. `,
         },
@@ -137,19 +163,22 @@ function getBuenaConductaContent(data, firmantes) {
         {
           text: ' que ha estado como alumno de esta institución, se le ha observado Buena Conducta.',
         },
-      ],
-      [
-        {
-          text: 'A petición de la parte interesada y para los fines legales correspondientes, se extiende la presente constancia en la Ciudad y Puerto del Carmen, Estado de Campeche, a los ',
-        },
-        v(expedicion?.dia, '‹día›'),
-        { text: ' días del mes de ' },
-        v(expedicion?.mes, '‹mes›'),
-        { text: ' del año dos mil ' },
-        v(expedicion?.anioSuf, '‹año›'),
-        { text: '.' },
-      ],
-      [{ text: 'Sin más por el momento le envío un cordial saludo.' }],
+      ]),
+      p(
+        [
+          {
+            text: 'A petición de la parte interesada y para los fines legales correspondientes, se extiende la presente constancia en la Ciudad y Puerto del Carmen, Estado de Campeche, a los ',
+          },
+          v(expedicion?.dia, '‹día›'),
+          { text: ' días del mes de ' },
+          v(expedicion?.mes, '‹mes›'),
+          { text: ' del año dos mil ' },
+          v(expedicion?.anioSuf, '‹año›'),
+          { text: '.' },
+        ],
+        { indent: true },
+      ),
+      p([{ text: 'Sin más por el momento le envío un cordial saludo.' }]),
     ],
     cierre: 'Atentamente,',
     firma: { nombre: director.nombre, cargo: director.cargo, email: director.email },
@@ -164,35 +193,35 @@ function getTerminacionContent(data, firmantes) {
   return {
     addressLines: ['A QUIEN CORRESPONDA', 'P R E S E N T E.'],
     paragraphs: [
-      [
-        {
-          text: 'La Facultad de Ciencias de la Información de la Universidad Autónoma del Carmen, con número de registro 04USU0018T ante la Secretaria de Educación Pública, hace constar que:',
-        },
-      ],
-      [{ text: 'El alumno (a): ' }, v(data.alumno, '‹nombre del alumno›')],
-      [
-        { text: 'Con matrícula N° ' },
-        v(data.matricula, '‹matrícula›'),
+      PARRAFO_APERTURA,
+      parrafoAlumno(data.alumno),
+      p([
+        { text: 'Con matrícula ' },
+        { text: 'N° ', bold: true, italic: true },
+        v(data.matricula, '‹matrícula›', { bold: true, italic: true }),
         { text: ', tiene cubierto el ' },
         { text: '100%', bold: true },
         { text: ' de los cursos del Programa Educativo de ' },
         { text: 'Licenciatura en ', bold: true },
-        { ...v(data.programa, '‹programa educativo›'), bold: true },
+        v(data.programa, '‹programa educativo›', { bold: true }),
         {
           text: ', quedando pendiente de tramitar su certificado de estudios, siendo este requisito indispensable para promover su egreso de dicho Programa Educativo.',
         },
-      ],
-      [
-        {
-          text: 'A petición de la parte interesada y para los efectos legales correspondientes, se expide la presente Constancia en la Ciudad y Puerto del Carmen, Estado de Campeche, a los ',
-        },
-        v(expedicion?.dia, '‹día›'),
-        { text: ' días del mes de ' },
-        v(expedicion?.mes, '‹mes›'),
-        { text: ' del dos mil ' },
-        v(expedicion?.anioSuf, '‹año›'),
-        { text: '.' },
-      ],
+      ]),
+      p(
+        [
+          {
+            text: 'A petición de la parte interesada y para los efectos legales correspondientes, se expide la presente Constancia en la Ciudad y Puerto del Carmen, Estado de Campeche, a los ',
+          },
+          v(expedicion?.dia, '‹día›'),
+          { text: ' días del mes de ' },
+          v(expedicion?.mes, '‹mes›'),
+          { text: ' del dos mil ' },
+          v(expedicion?.anioSuf, '‹año›'),
+          { text: '.' },
+        ],
+        { indent: true },
+      ),
     ],
     // La plantilla de terminación solo lleva el nombre, sin cargo ni correo.
     firma: { nombre: firmantes.secretaria.nombre },
@@ -201,6 +230,10 @@ function getTerminacionContent(data, firmantes) {
 
 /** Cierre de las constancias que no declaran el suyo (reinscripción, promedio y terminación). */
 const CIERRE_DEFAULT = 'A t e n t a m e n t e';
+
+/** Pie institucional que aparece al fondo de todas las constancias. */
+export const PIE_INSTITUCIONAL =
+  'Edificio del Campus I. Av. 56 Esquina Av. Concordia Número 4, Colonia Benito Juárez, C.P. 24180, Cd. del Carmen, Campeche.';
 
 function getContentByTipo(tipo, data, firmantes) {
   if (tipo === TIPO_CONSTANCIA.PROMEDIO) return getPromedioContent(data);
@@ -226,6 +259,10 @@ export function getConstanciaContent(tipo, data, firmantesVigentes) {
     cierre: CIERRE_DEFAULT,
     firma: { nombre: secretaria.nombre, cargo: secretaria.cargo, email: secretaria.email },
     ccp: [],
+    logos: {
+      izquierdo: firmantes.logos?.izquierdo ?? firmantesVigentes?.logos?.izquierdo ?? null,
+      derecho: firmantes.logos?.derecho ?? firmantesVigentes?.logos?.derecho ?? null,
+    },
     ...content,
   };
 }

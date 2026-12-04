@@ -26,4 +26,9 @@ export const FIRMANTES_INICIALES = {
   },
   // Iniciales de quien elabora, al pie de la carta de buena conducta (C.c.p.).
   ccpIniciales: 'FCI/sddm.',
+  // Logos del membrete (null = usa las imágenes incluidas en el proyecto).
+  logos: {
+    izquierdo: null,
+    derecho: null,
+  },
 };

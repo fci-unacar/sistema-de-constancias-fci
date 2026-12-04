@@ -81,10 +81,11 @@ export default function App({ user, onLogout }) {
   async function handleGenerate({ tipo, data: datosFormulario }) {
     if (generando.current) return;
     generando.current = true;
-    // Copia de quién firma hoy: si mañana cambia el Director o la
-    // Secretaria, esta constancia se sigue reimprimiendo con su firma original.
-    const { secretaria, director, ccpIniciales } = firmantes;
-    const data = { ...datosFormulario, firmantes: { secretaria, director, ccpIniciales } };
+    // Copia de quién firma y qué logos están vigentes hoy: si mañana cambia
+    // el Director, la Secretaria o el ciclo rectoral, esta constancia se
+    // sigue reimprimiendo con su firma y logos originales.
+    const { secretaria, director, ccpIniciales, logos } = firmantes;
+    const data = { ...datosFormulario, firmantes: { secretaria, director, ccpIniciales, logos } };
     // Antes de gastar un folio, confirmar que la solicitud sigue siendo de
     // quien la atiende (la toma renueva su hora). Si otra persona la tomó o
     // ya la atendieron, no se genera nada.
@@ -239,6 +240,7 @@ export default function App({ user, onLogout }) {
             {view === VISTA.HISTORIAL && (
               <HistorialView
                 historial={historial}
+                firmantes={firmantes}
                 query={historialQuery}
                 onQueryChange={setHistorialQuery}
                 onDuplicate={handleDuplicate}

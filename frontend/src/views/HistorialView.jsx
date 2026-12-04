@@ -6,6 +6,7 @@ import { downloadHistorialBackup, readHistorialBackupFile } from '../utils/histo
 
 export default function HistorialView({
   historial,
+  firmantes,
   query,
   onQueryChange,
   onDuplicate,
@@ -68,6 +69,7 @@ export default function HistorialView({
 
       <DocumentModal
         item={selected}
+        firmantes={firmantes}
         onClose={() => setSelectedId(null)}
         onDuplicate={handleDuplicate}
         onAnular={onAnular}

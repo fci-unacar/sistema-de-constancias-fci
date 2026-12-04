@@ -12,7 +12,7 @@ const TITULOS = {
 
 /** Vista previa de cualquier tipo de constancia — el texto vive en utils/constanciaText.js. */
 export default function PreviewDocument({ tipo, data, folio, firmantes }) {
-  const { addressLines, paragraphs, cierre, firma, ccp } = getConstanciaContent(tipo, data, firmantes);
+  const { addressLines, paragraphs, cierre, firma, ccp, logos } = getConstanciaContent(tipo, data, firmantes);
 
   return (
     <DocumentShell
@@ -21,20 +21,26 @@ export default function PreviewDocument({ tipo, data, folio, firmantes }) {
       cierre={cierre}
       firma={firma}
       ccp={ccp}
+      logos={logos}
     >
-      <p className="mb-4 text-left font-semibold tracking-wide">
+      <p className="mb-4 text-left font-bold tracking-wide">
         {addressLines.map((line, i) => (
-          <span key={i}>
+          <span key={i} className={i === 0 && addressLines.length > 1 ? 'italic' : undefined}>
             {i > 0 && <br />}
             {line}
           </span>
         ))}
       </p>
-      {paragraphs.map((runs, i) => (
-        <p key={i} className="text-justify leading-[1.85]">
-          <Runs runs={runs} />
-        </p>
-      ))}
+      {paragraphs.map(({ runs, align, indent, variant }, i) => {
+        const alignClass = align === 'center' ? 'text-center' : 'text-justify';
+        const variantClass = variant === 'student' ? 'text-[17px]' : 'text-[15.5px]';
+        const indentClass = indent ? 'indent-[35.4pt]' : '';
+        return (
+          <p key={i} className={`${alignClass} ${variantClass} ${indentClass} leading-[1.6]`.trim()}>
+            <Runs runs={runs} />
+          </p>
+        );
+      })}
     </DocumentShell>
   );
 }

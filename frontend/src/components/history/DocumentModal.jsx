@@ -4,6 +4,7 @@ import Icon from '../atoms/Icon';
 
 export default function DocumentModal({
   item,
+  firmantes,
   onClose,
   onDuplicate,
   onAnular,
@@ -21,7 +22,7 @@ export default function DocumentModal({
     setDownloading(true);
     try {
       const { downloadConstanciaPdf } = await import('../../pdf/downloadConstanciaPdf');
-      await downloadConstanciaPdf({ tipo: item.tipo, data: item.data, folio: folioSuffix });
+      await downloadConstanciaPdf({ tipo: item.tipo, data: item.data, folio: folioSuffix, firmantes });
       onRegistrarDescarga(item.id);
     } catch (error) {
       console.error('No se pudo generar el PDF:', error);
@@ -64,7 +65,7 @@ export default function DocumentModal({
         </div>
 
         <div className="flex justify-center bg-surface-container-low p-space-lg">
-          <PreviewDocument tipo={item.tipo} data={item.data} folio={folioSuffix} />
+          <PreviewDocument tipo={item.tipo} data={item.data} folio={folioSuffix} firmantes={firmantes} />
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-space-sm border-t border-outline-variant/60 px-space-md py-space-sm">
