@@ -18,6 +18,7 @@ import { calendarioRouter } from './calendario.js';
 import { plantillasRouter } from './plantillas.js';
 import { alumnosRouter } from './alumnos.js';
 import { solicitudesRouter } from './solicitudes.js';
+import { usuariosRouter } from './usuarios.js';
 
 const app = express();
 
@@ -81,6 +82,7 @@ app.use('/alumno', alumnosRouter);
 app.use('/calendario', calendarioRouter);
 app.use('/plantillas', plantillasRouter);
 app.use('/solicitudes', solicitudesRouter);
+app.use('/usuarios', usuariosRouter);
 app.use(datosRouter);
 
 // Errores de los parsers de Express (archivo o JSON demasiado grande, JSON

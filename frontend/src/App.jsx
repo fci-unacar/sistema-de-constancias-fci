@@ -13,9 +13,12 @@ import { useCalendario } from './hooks/useCalendario';
 import { usePlantillas } from './hooks/usePlantillas';
 import PlantillasView from './views/PlantillasView';
 import SolicitudesView from './views/SolicitudesView';
+import UsuariosView from './views/UsuariosView';
 import { useSolicitudes } from './hooks/useSolicitudes';
+import { useUsuarios } from './hooks/useUsuarios';
 import { useToast } from './hooks/useToast';
 import { VISTA, TIPO_POR_VISTA, VISTA_POR_TIPO } from './constants/tipos';
+import { esSuperusuario } from './constants/roles';
 import { todayStr } from './utils/spanishText';
 import { textoAvisoCorreo } from './constants/solicitudes';
 
@@ -44,6 +47,8 @@ export default function App({ user, onLogout }) {
   const { calendario, guardarCalendario, pdfUrl: calendarioPdfUrl, subirPdf } = useCalendario();
   const { firmantes, guardarFirmantes } = usePlantillas();
   const solicitudesAlumnos = useSolicitudes();
+  const puedeAdministrarUsuarios = esSuperusuario(user);
+  const usuariosAutorizados = useUsuarios(puedeAdministrarUsuarios);
   const { message, showToast } = useToast();
 
   /** Deja libre la solicitud que se estaba atendiendo, para que otra persona pueda tomarla. */
@@ -57,10 +62,12 @@ export default function App({ user, onLogout }) {
   }
 
   function changeView(nextView) {
+    if (nextView === VISTA.USUARIOS && !puedeAdministrarUsuarios) return;
     setPrefill(null);
     soltarSolicitudEnCurso();
     setView(nextView);
     if (nextView === VISTA.SOLICITUDES) solicitudesAlumnos.recargar();
+    if (nextView === VISTA.USUARIOS) usuariosAutorizados.recargar();
   }
 
   function handleSearchSubmit(query) {
@@ -327,6 +334,18 @@ export default function App({ user, onLogout }) {
                 onGuardar={guardarCalendario}
                 pdfUrl={calendarioPdfUrl}
                 onSubirPdf={subirPdf}
+                showToast={showToast}
+              />
+            )}
+            {view === VISTA.USUARIOS && puedeAdministrarUsuarios && (
+              <UsuariosView
+                usuarios={usuariosAutorizados.usuarios}
+                cargando={usuariosAutorizados.cargando}
+                errorCarga={usuariosAutorizados.errorCarga}
+                onRecargar={usuariosAutorizados.recargar}
+                onCrear={usuariosAutorizados.crearUsuario}
+                onCambiarEstado={usuariosAutorizados.cambiarEstado}
+                usuarioActual={user?.email?.toLowerCase()}
                 showToast={showToast}
               />
             )}

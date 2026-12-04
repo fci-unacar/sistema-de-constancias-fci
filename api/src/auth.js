@@ -19,7 +19,13 @@ import rateLimit from 'express-rate-limit';
 import { createClient, isAuthRetryableFetchError } from '@supabase/supabase-js';
 import { config, supabaseConfigurado } from './config.js';
 import { getSupabase } from './supabase.js';
-import { estaAutorizado, MENSAJE_NO_AUTORIZADO } from './autorizados.js';
+import {
+  esSuperusuario,
+  estaAutorizado,
+  MENSAJE_NO_AUTORIZADO,
+  obtenerAutorizado,
+  ROLES,
+} from './autorizados.js';
 
 /**
  * Un cliente nuevo por operación de sesión. signInWithPassword y
@@ -35,12 +41,17 @@ export function clienteDeSesion() {
 }
 
 /** Solo lo que el frontend necesita; nunca el objeto de usuario completo de Supabase. */
-export function respuestaDeSesion(session) {
+export function respuestaDeSesion(session, autorizado = null) {
   return {
     accessToken: session.access_token,
     refreshToken: session.refresh_token,
     expiresAt: session.expires_at, // segundos desde epoch
-    user: { id: session.user.id, email: session.user.email },
+    user: {
+      id: session.user.id,
+      email: autorizado?.email ?? session.user.email,
+      nombre: autorizado?.nombre ?? null,
+      rol: autorizado?.rol ?? ROLES.OPERADOR,
+    },
   };
 }
 
@@ -82,14 +93,29 @@ export async function requireAuth(req, res, next) {
   if (error || !data.user) {
     return res.status(401).json({ error: 'La sesión expiró o no es válida.' });
   }
+  let autorizado;
   try {
-    if (!(await estaAutorizado(data.user.email))) {
+    autorizado = await obtenerAutorizado(data.user.email);
+    if (!autorizado) {
       return res.status(403).json({ error: MENSAJE_NO_AUTORIZADO });
     }
   } catch (err) {
     return servicioCaido(res, err);
   }
-  req.user = { id: data.user.id, email: data.user.email };
+  req.user = {
+    id: data.user.id,
+    email: autorizado.email,
+    nombre: autorizado.nombre,
+    rol: autorizado.rol,
+  };
+  return next();
+}
+
+/** Restringe una ruta exclusivamente a los dos superusuarios autorizados. */
+export function requireSuperusuario(req, res, next) {
+  if (!esSuperusuario(req.user)) {
+    return res.status(403).json({ error: 'Solo los superusuarios pueden administrar correos autorizados.' });
+  }
   return next();
 }
 
@@ -124,15 +150,17 @@ authRouter.post('/login', limiteLogin, async (req, res) => {
     // revelar qué correos tienen cuenta.
     return res.status(401).json({ error: 'Correo o contraseña incorrectos.' });
   }
+  let autorizado;
   try {
-    if (!(await estaAutorizado(data.user.email))) {
+    autorizado = await obtenerAutorizado(data.user.email);
+    if (!autorizado) {
       await getSupabase().auth.admin.signOut(data.session.access_token);
       return res.status(403).json({ error: MENSAJE_NO_AUTORIZADO });
     }
   } catch (err) {
     return servicioCaido(res, err);
   }
-  return res.json(respuestaDeSesion(data.session));
+  return res.json(respuestaDeSesion(data.session, autorizado));
 });
 
 // Pedir código: 5 solicitudes por IP cada 15 minutos. Supabase además deja
@@ -244,8 +272,10 @@ authRouter.post('/crear-password', limiteCrearPassword, async (req, res) => {
     return res.status(401).json({ error: 'El código no es válido o ya expiró. Pide uno nuevo.' });
   }
 
+  let autorizado;
   try {
-    if (!(await estaAutorizado(email))) {
+    autorizado = await obtenerAutorizado(email);
+    if (!autorizado) {
       await getSupabase().auth.admin.signOut(data.session.access_token);
       return res.status(403).json({ error: MENSAJE_NO_AUTORIZADO });
     }
@@ -269,7 +299,7 @@ authRouter.post('/crear-password', limiteCrearPassword, async (req, res) => {
   // en otros equipos. La de este navegador sigue.
   await getSupabase().auth.admin.signOut(data.session.access_token, 'others');
 
-  return res.json(respuestaDeSesion(data.session));
+  return res.json(respuestaDeSesion(data.session, autorizado));
 });
 
 authRouter.post('/refresh', async (req, res) => {
@@ -285,7 +315,17 @@ authRouter.post('/refresh', async (req, res) => {
   if (error || !data.session) {
     return res.status(401).json({ error: 'La sesión expiró. Inicia sesión de nuevo.' });
   }
-  return res.json(respuestaDeSesion(data.session));
+  let autorizado;
+  try {
+    autorizado = await obtenerAutorizado(data.user.email);
+    if (!autorizado) {
+      await getSupabase().auth.admin.signOut(data.session.access_token);
+      return res.status(403).json({ error: MENSAJE_NO_AUTORIZADO });
+    }
+  } catch (err) {
+    return servicioCaido(res, err);
+  }
+  return res.json(respuestaDeSesion(data.session, autorizado));
 });
 
 authRouter.get('/me', requireAuth, (req, res) => {

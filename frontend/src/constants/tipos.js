@@ -16,6 +16,7 @@ export const VISTA = {
   CALENDARIO: 'calendario',
   PLANTILLAS: 'plantillas',
   SOLICITUDES: 'solicitudes',
+  USUARIOS: 'usuarios',
 };
 
 /** Tipo de constancia correspondiente a cada vista "Nueva", si aplica. */

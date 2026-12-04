@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { VISTA } from '../../constants/tipos';
+import { esSuperusuario } from '../../constants/roles';
 import Icon from '../atoms/Icon';
 
 const TITLES = {
@@ -12,6 +13,7 @@ const TITLES = {
   [VISTA.CALENDARIO]: 'Calendario Escolar',
   [VISTA.PLANTILLAS]: 'Configuración de Plantillas',
   [VISTA.SOLICITUDES]: 'Solicitudes de Alumnos',
+  [VISTA.USUARIOS]: 'Usuarios autorizados',
 };
 
 export default function TopBar({ view, historialCount, onSearch, user, onLogout }) {
@@ -54,7 +56,9 @@ export default function TopBar({ view, historialCount, onSearch, user, onLogout 
             <Icon name="badge" className="text-[18px]" />
           </div>
           <div className="flex flex-col items-end leading-none">
-            <span className="font-semibold text-on-surface text-label-md">Secretaría Académica</span>
+            <span className="font-semibold text-on-surface text-label-md">
+              {esSuperusuario(user) ? 'Superusuario' : 'Secretaría Académica'}
+            </span>
             <span className="mt-1 text-on-surface-variant text-label-sm">
               {user?.email ?? 'Sesión única · sin login'}
             </span>

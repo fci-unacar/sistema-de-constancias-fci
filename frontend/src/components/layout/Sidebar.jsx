@@ -1,4 +1,5 @@
 import { VISTA } from '../../constants/tipos';
+import { esSuperusuario } from '../../constants/roles';
 import Icon from '../atoms/Icon';
 
 const NAV_ITEMS = [
@@ -11,9 +12,12 @@ const NAV_ITEMS = [
   { view: VISTA.NUEVA_TERMINACION, label: 'Nueva: Terminación', icon: 'history_edu' },
   { view: VISTA.CALENDARIO, label: 'Calendario Escolar', icon: 'calendar_month' },
   { view: VISTA.PLANTILLAS, label: 'Configuración de Plantillas', icon: 'draw' },
+  { view: VISTA.USUARIOS, label: 'Usuarios autorizados', icon: 'admin_panel_settings', superusuario: true },
 ];
 
 export default function Sidebar({ view, onChangeView, user, onLogout, solicitudesPendientes = 0 }) {
+  const esSuper = esSuperusuario(user);
+  const navItems = NAV_ITEMS.filter((item) => !item.superusuario || esSuper);
   return (
     <aside className="fixed left-0 top-0 z-50 flex h-full w-gutter-sidebar flex-col justify-between bg-primary-container shadow-[0_1px_8px_rgba(0,0,0,0.08)]">
       <div className="flex flex-col">
@@ -34,7 +38,7 @@ export default function Sidebar({ view, onChangeView, user, onLogout, solicitude
         </div>
 
         <nav className="flex flex-col gap-space-2xs px-space-xs">
-          {NAV_ITEMS.map((item) => {
+          {navItems.map((item) => {
             const active = view === item.view;
             return (
               <button
@@ -69,7 +73,7 @@ export default function Sidebar({ view, onChangeView, user, onLogout, solicitude
             SA
           </div>
           <div className="min-w-0 leading-tight">
-            <div>Secretaría Académica</div>
+            <div>{esSuper ? 'Superusuario · Admin' : 'Secretaría Académica'}</div>
             <div className="truncate opacity-70" title={user?.email}>
               {user?.email ?? 'FCI · UNACAR'}
             </div>

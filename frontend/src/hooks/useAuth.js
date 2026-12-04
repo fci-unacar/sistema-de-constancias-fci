@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { apiConfigurada, apiFetch } from '../lib/api';
 import { loadSession, saveSession, clearSession, secondsLeft } from '../lib/session';
 import { MARGEN_REFRESH, refrescarSesion, useRenovarSesion } from './useRenovarSesion';
+import { normalizarEmail, ROLES, SUPERUSUARIOS } from '../constants/roles';
 
 export const AUTH = {
   CHECKING: 'checking', // validando una sesión guardada
@@ -27,11 +28,19 @@ const CODIGO_DEMO = '123456';
 /** Pausa breve para que el modo demostración se sienta como una llamada real. */
 const esperaDemo = () => new Promise((resolve) => setTimeout(resolve, 600));
 
+function usuarioDemo(email) {
+  const limpio = normalizarEmail(email);
+  return {
+    email: limpio,
+    rol: SUPERUSUARIOS.has(limpio) ? ROLES.SUPERUSUARIO : ROLES.OPERADOR,
+  };
+}
+
 function estadoInicial() {
   if (!AUTH_ACTIVADA) {
     const session = loadSession();
     return session?.sinValidar
-      ? { status: AUTH.AUTHED, user: session.user }
+      ? { status: AUTH.AUTHED, user: usuarioDemo(session.user?.email) }
       : { status: AUTH.ANON, user: null };
   }
   // Con el login activado pero sin API no hay forma de validar a nadie: se
@@ -76,7 +85,7 @@ export function useAuth() {
 
   /** Sin validación (modo demostración): entra con el correo tal cual, sin llamar a la API. */
   function entrarSinValidar(email) {
-    const user = { email: email.trim() };
+    const user = usuarioDemo(email);
     saveSession({ sinValidar: true, user });
     setState({ status: AUTH.AUTHED, user });
   }
